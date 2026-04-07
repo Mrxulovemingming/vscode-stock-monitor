@@ -38,3 +38,6 @@ Thumbs.db
 
 # 设计稿文件
 *.pen
+
+# 临时未命名文件
+Untitled-*

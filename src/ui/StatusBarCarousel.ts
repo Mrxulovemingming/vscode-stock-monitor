@@ -17,6 +17,7 @@ export class StatusBarCarousel {
   private intervalMs: number = 5000;
   private stockDataList: StockData[] = [];
   private entries: StockEntry[] = [];
+  private settings: PluginSettings | null = null;
   private displayOptions: CarouselDisplayOptions = {
     showChangeRate: true,
     showChangeAmount: false,
@@ -101,6 +102,12 @@ export class StatusBarCarousel {
     this.render();
   }
 
+  /** 更新插件设置（用于获取 carouselKeywords） */
+  public updateSettings(settings: PluginSettings): void {
+    this.settings = settings;
+    this.render();
+  }
+
   /**
    * 释放资源
    * 停止定时器并销毁状态栏项
@@ -123,6 +130,16 @@ export class StatusBarCarousel {
         .filter((e) => e.carouselEnabled)
         .map((e) => e.code),
     );
+
+    // 收集启用了轮播的特殊词汇对应的代码
+    if (this.settings?.carouselKeywords) {
+      const customKeywords = this.settings.customKeywords || {};
+      for (const [keyword, enabled] of Object.entries(this.settings.carouselKeywords)) {
+        if (enabled && customKeywords[keyword]) {
+          enabledCodes.add(customKeywords[keyword]);
+        }
+      }
+    }
 
     // 从实时数据中筛选出启用轮播的股票，保持顺序
     return this.stockDataList.filter((s) => enabledCodes.has(s.code));
@@ -164,8 +181,23 @@ export class StatusBarCarousel {
     const d = this.displayOptions;
     const decimals = stock.isETF ? 3 : 2;
 
-    // 名称：优先显示别名
-    const name = (d.showAlias && entry?.alias) ? entry.alias : stock.name;
+    // 名称：优先显示别名（持仓别名 > 特殊词汇别名 > 官方名称）
+    let name = stock.name;
+    if (d.showAlias) {
+      if (entry?.alias) {
+        name = entry.alias;
+      } else if (this.settings?.customKeywords) {
+        // 反查特殊词汇别名：找到 code 对应的所有关键词名称
+        const kwEntries = Object.entries(this.settings.customKeywords);
+        // 默认原名列表
+        const defaultNames = ['上证指数', '深证成指', '创业板指', '沪深300', '科创50'];
+        // 优先找用户自定义别名（非默认原名）
+        const userAlias = kwEntries.find(([k, v]) => v === stock.code && !defaultNames.includes(k));
+        if (userAlias) {
+          name = userAlias[0];
+        }
+      }
+    }
 
     const parts: string[] = [name];
 

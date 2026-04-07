@@ -197,6 +197,9 @@ select{width:auto;min-width:90px}
   <div class="row"><label>持仓盈亏</label><label class="toggle"><input type="checkbox" id="cShowPositionProfit"><span class="track"></span></label></div>
   <div class="row"><label>当日盈亏</label><label class="toggle"><input type="checkbox" id="cShowDailyProfit"><span class="track"></span></label></div>
   <div class="row"><label>显示别名</label><label class="toggle"><input type="checkbox" id="cShowAlias"><span class="track"></span></label></div>
+  <div class="section-title" style="margin-top:8px">指数轮播</div>
+  <div class="hint" style="margin-bottom:6px">选择哪些指数参与状态栏轮播</div>
+  <div id="carouselKwList"></div>
 </div>
 <div class="section">
   <div class="section-title">注释显示内容</div>
@@ -265,6 +268,7 @@ function fill(s) {
   const defaultCodes = {'上证指数':'sh000001','深证成指':'sz399001','创业板指':'sz399006','沪深300':'sh000300','科创50':'sh000688'};
   currentKeywords = defaultCodes;
   kwAliases = {};
+  carouselKw = s.carouselKeywords || {};
   const raw = s.customKeywords || {};
   for (const [k, v] of Object.entries(raw)) {
     if (!defaultNames.includes(k)) {
@@ -273,6 +277,7 @@ function fill(s) {
     }
   }
   renderKeywords();
+  renderCarouselKw();
 }
 
 function read() {
@@ -300,6 +305,7 @@ function read() {
       showDailyProfit: $('showDailyProfit').checked,
     },
     customKeywords: buildCustomKeywords(),
+    carouselKeywords: { ...carouselKw },
   };
 }
 
@@ -341,6 +347,7 @@ $('previewAlertBtn').addEventListener('click', () => {
 // 用户只能编辑别名（额外的别名映射到同一代码）
 // kwAliases 结构: { "sh000001": "大盘", ... } 存储用户设置的别名
 let kwAliases = {};
+let carouselKw = {};
 
 function renderKeywords() {
   const container = $('kwList');
@@ -364,6 +371,22 @@ function renderKeywords() {
   });
 }
 function esc(s) { const d = document.createElement('div'); d.textContent = s || ''; return d.innerHTML; }
+
+function renderCarouselKw() {
+  const container = $('carouselKwList');
+  const keys = Object.entries(currentKeywords);
+  if (keys.length === 0) { container.innerHTML = ''; return; }
+  container.innerHTML = keys.map(([name, code]) => {
+    const checked = carouselKw[name] ? 'checked' : '';
+    return '<div class="row"><label>' + esc(name) + '</label><label class="toggle"><input type="checkbox" class="ckw-toggle" data-name="' + esc(name) + '" ' + checked + '><span class="track"></span></label></div>';
+  }).join('');
+  container.querySelectorAll('.ckw-toggle').forEach(inp => {
+    inp.addEventListener('change', () => {
+      carouselKw[inp.dataset.name] = inp.checked;
+      autoSave();
+    });
+  });
+}
 
 // 通知 Extension 已就绪，请求初始数据
 vscode.postMessage({ type: 'ready' });

@@ -117,6 +117,8 @@ export interface PluginSettings {
   carouselDisplay: CarouselDisplayOptions;
   /** 用户自定义特殊词汇别名，key: 别名, value: 股票代码（带前缀） */
   customKeywords: Record<string, string>;
+  /** 特殊词汇轮播开关，key: 别名, value: 是否参与轮播 */
+  carouselKeywords: Record<string, boolean>;
 }
 
 /**
@@ -218,6 +220,7 @@ export const DEFAULT_SETTINGS: PluginSettings = {
     '沪深300': 'sh000300',
     '科创50': 'sh000688',
   },
+  carouselKeywords: {},
 };
 
 /**

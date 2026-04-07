@@ -19,6 +19,8 @@ import { IStockManager } from '../data/StockManager';
 export interface ICommentDecorator {
   /** 触发所有打开编辑器的注释装饰刷新 */
   triggerUpdate(stocks: StockData[], entries?: import('../types').StockEntry[], settings?: import('../types').PluginSettings): void;
+  /** 收集当前编辑器注释中出现的股票代码 */
+  collectCommentCodes?(): string[];
 }
 
 /**
@@ -29,6 +31,7 @@ export interface IStatusBarCarousel {
   setInterval(seconds: number): void;
   updateEntries(entries: import('../types').StockEntry[]): void;
   updateDisplayOptions(options: import('../types').CarouselDisplayOptions): void;
+  updateSettings?(settings: import('../types').PluginSettings): void;
 }
 
 /**
@@ -219,17 +222,26 @@ export class PriceMonitor implements IPriceMonitor {
   private async _refresh(): Promise<void> {
     // 获取当前监控的股票代码列表
     const entries = this.stockManager.getAll();
-    if (entries.length === 0) {
-      // 无监控股票时跳过，避免无效请求
-      return;
-    }
 
     const codes = entries.map(e => e.code);
 
     // 额外拉取内置指数代码和自定义关键词代码，用于注释装饰中的特殊关键词匹配
     const BUILTIN_INDEX_CODES = ['sh000001', 'sz399001', 'sz399006', 'sh000300', 'sh000688'];
     const customCodes = Object.values(this.settings.customKeywords || {});
-    const allCodes = [...new Set([...codes, ...BUILTIN_INDEX_CODES, ...customCodes])];
+
+    // 收集注释中出现的股票代码（即使不在监控列表中）
+    const commentCodes: string[] = [];
+    for (const decorator of this.decorators) {
+      if (typeof decorator.collectCommentCodes === 'function') {
+        commentCodes.push(...decorator.collectCommentCodes());
+      }
+    }
+
+    const allCodes = [...new Set([...codes, ...BUILTIN_INDEX_CODES, ...customCodes, ...commentCodes])];
+
+    if (allCodes.length === 0) {
+      return;
+    }
 
     let stocks: StockData[];
     try {
@@ -259,6 +271,9 @@ export class PriceMonitor implements IPriceMonitor {
         this.statusBarCarousel.updateEntries(entries);
         if (this.settings.carouselDisplay) {
           this.statusBarCarousel.updateDisplayOptions(this.settings.carouselDisplay);
+        }
+        if (typeof this.statusBarCarousel.updateSettings === 'function') {
+          this.statusBarCarousel.updateSettings(this.settings);
         }
         this.statusBarCarousel.updateData(stocks);
       } catch (err) {

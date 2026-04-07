@@ -326,11 +326,13 @@ describe('空文本返回空匹配', () => {
     expect(matches).toHaveLength(0);
   });
 
-  test('stocks 为空时任何文本都返回空数组', () => {
+  test('stocks 为空时仍能匹配注释中的股票代码', () => {
     const decorator = new CommentDecorator([]);
     const text = '// 600036 招商银行';
     const matches = decorator.scanComments(text, []);
 
-    expect(matches).toHaveLength(0);
+    // 即使 stocks 为空，6位代码也应被识别（根据代码规则推断前缀）
+    expect(matches.length).toBeGreaterThanOrEqual(1);
+    expect(matches.some(m => m.code === 'sh600036')).toBe(true);
   });
 });

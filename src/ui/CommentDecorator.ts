@@ -307,6 +307,31 @@ export class CommentDecorator implements ICommentDecorator {
    * 释放所有资源
    * 清除装饰类型和事件监听器
    */
+  /**
+   * 收集当前所有打开编辑器中注释里出现的股票代码
+   * 用于 PriceMonitor 额外拉取未在监控列表中的股票数据
+   */
+  collectCommentCodes(): string[] {
+    const codes = new Set<string>();
+    for (const editor of vscode.window.visibleTextEditors) {
+      const text = editor.document.getText();
+      const commentRanges = this._extractCommentRanges(text);
+      for (const [commentStart, commentEnd] of commentRanges) {
+        const commentText = text.slice(commentStart, commentEnd);
+        const regex = new RegExp(CODE_REGEX.source, CODE_REGEX.flags);
+        let match: RegExpExecArray | null;
+        while ((match = regex.exec(commentText)) !== null) {
+          const pureCode = match[1];
+          const fullCode = this._findCodeByPureDigits(pureCode, new Set());
+          if (fullCode) {
+            codes.add(fullCode);
+          }
+        }
+      }
+    }
+    return Array.from(codes);
+  }
+
   dispose(): void {
     // 清除所有装饰类型
     for (const dt of this.decorationTypes) {
@@ -462,6 +487,15 @@ export class CommentDecorator implements ICommentDecorator {
     }
     // 尝试 sz 前缀
     if (codeSet.has(`sz${pureCode}`)) {
+      return `sz${pureCode}`;
+    }
+    // 不在已有数据集中时，根据代码规则推断前缀
+    // 6/9 开头 → 上海(sh)，0/1/2/3 开头 → 深圳(sz)
+    const first = pureCode[0];
+    if (first === '6' || first === '9') {
+      return `sh${pureCode}`;
+    }
+    if (first === '0' || first === '1' || first === '2' || first === '3') {
       return `sz${pureCode}`;
     }
     return null;
