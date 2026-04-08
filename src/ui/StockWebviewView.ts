@@ -159,6 +159,15 @@ export class StockWebviewView implements vscode.WebviewViewProvider {
 
   private async _handleDelete(code: string): Promise<void> {
     try {
+      const entries = this.stockManager.getAll();
+      const entry = entries.find(e => e.code === code);
+      const name = entry?.name || code;
+      const answer = await vscode.window.showWarningMessage(
+        `确定删除 ${name}（${code}）？`,
+        { modal: true },
+        '删除'
+      );
+      if (answer !== '删除') { return; }
       await this.stockManager.remove(code);
       this.liveDataMap.delete(code);
       this._sendStockList();
@@ -367,7 +376,7 @@ function renderList(list) {
       const item = e.target.closest('.stock-item');
       const code = item.dataset.code;
       const s = list.find(x => x.code === code);
-      if (s && confirm('确定删除 ' + s.name + '（' + s.code + '）？')) {
+      if (s) {
         vscode.postMessage({ type: 'deleteStock', code });
       }
     });

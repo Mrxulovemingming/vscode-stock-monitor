@@ -2,7 +2,7 @@
   "name": "vscode-stock-monitor",
   "displayName": "注释看盘",
   "description": "在代码注释中实时查看 A 股行情，支持涨跌幅、持仓盈亏、当日盈亏内联显示，状态栏轮播和价格预警",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "publisher": "chenyangyang",
   "icon": "resources/icon.png",
   "repository": {
